@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Aplikasi 4 Bahasa — Inggris / Jepang / China / Korea</title>
+  <style>
+    :root{--bg:#0f1724; --card:#0b1220; --accent:#7c3aed; --muted:#94a3b8; --glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Arial;}
+    body{margin:0;background:linear-gradient(180deg,#071129 0%, #071837 100%);color:#e6eef8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .app{width:100%;max-width:1100px;background:var(--card);border-radius:12px;padding:20px;box-shadow:0 8px 30px rgba(2,6,23,0.6);}
+    header{display:flex;gap:16px;align-items:center;justify-content:space-between}
+    h1{margin:0;font-size:18px}
+    .controls{display:flex;gap:8px;align-items:center}
+    .lang-btn{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:10px;cursor:pointer;color:var(--muted)}
+    .lang-btn.active{background:linear-gradient(90deg,var(--accent),#4f46e5);color:white;box-shadow:0 6px 18px rgba(124,58,237,0.16)}
+    main{display:grid;grid-template-columns:360px 1fr;gap:16px;margin-top:16px}
+    .sidebar{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:12px;border-radius:10px}
+    .section{margin-bottom:12px}
+    .section h3{margin:0 0 8px 0;font-size:14px}
+    .vocab-list{display:flex;flex-direction:column;gap:6px}
+    .vocab{display:flex;justify-content:space-between;padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);font-size:14px}
+    .content{background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);padding:14px;border-radius:10px;min-height:420px}
+    .card{background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;margin-bottom:12px}
+    .quiz-choices{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .choice{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);cursor:pointer}
+    .choice.correct{border-color:rgba(34,197,94,0.6);background:rgba(34,197,94,0.06)}
+    .choice.wrong{border-color:rgba(239,68,68,0.6);background:rgba(239,68,68,0.04)}
+    .top-row{display:flex;justify-content:space-between;align-items:center}
+    footer{margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+    .btn{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;color:white;cursor:pointer}
+    .muted{color:var(--muted);font-size:13px}
+    .flash{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.02);font-size:13px}
+    .small{font-size:13px}
+    .hidden{display:none}
+    @media(max-width:900px){main{grid-template-columns:1fr;}}
+  .quiz-option{pointer-events:auto !important; position:relative; z-index:10;}
+</style>
+</head>
+<body>
+  <div class="app" role="application">
+    <header>
+      <div>
+        <h1>Aplikasi Belajar 4 Bahasa</h1>
+        <div class="muted small">Pilih bahasa, pelajari kosakata & frasa dasar, lalu kerjakan kuis.</div>
+      </div>
+      <div class="controls" aria-hidden>
+        <button class="lang-btn active" data-lang="en">English</button>
+        <button class="lang-btn" data-lang="ja">日本語</button>
+        <button class="lang-btn" data-lang="zh">中文</button>
+        <button class="lang-btn" data-lang="ko">한국어</button>
+      </div>
+    </header>
+
+    <main>
+      <aside class="sidebar">
+        <div class="section">
+          <h3>Kosakata Utama</h3>
+          <div id="vocab" class="vocab-list"></div>
+        </div>
+        <div class="section">
+          <h3>Frasa Dasar</h3>
+          <div id="phrases" class="vocab-list"></div>
+        </div>
+        <div class="section">
+          <h3>Mode</h3>
+          <div class="flash small">
+            <div class="chip" id="mode-lesson">Lesson</div>
+            <div class="chip" id="mode-quiz">Quiz</div>
+            <div class="chip" id="mode-flash">Flashcards</div>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Progress</h3>
+          <div class="muted small">Skor terakhir: <span id="last-score">-</span></div>
+          <div style="margin-top:8px"><button class="btn" id="reset">Reset Progress</button></div>
+        </div>
+      </aside>
+
+      <section class="content" id="main-content">
+        <div class="top-row">
+          <div class="muted small" id="lang-title">English — Pelajaran</div>
+          <div class="muted small">Level: <span id="level">Beginner</span></div>
+        </div>
+
+        <div id="lesson" class="card">
+          <h2 id="lesson-title">Greetings</h2>
+          <p id="lesson-text" class="muted">Pelajari sapaan dasar, pengucapan (dengan transliterasi), dan contoh penggunaan.</p>
+          <div id="lesson-content"></div>
+        </div>
+
+        <div id="flashcards" class="card hidden">
+          <h3>Flashcards</h3>
+          <div id="flash-area" style="min-height:120px;display:flex;align-items:center;justify-content:center"></div>
+          <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="prev">Prev</button><button class="btn" id="flip">Flip</button><button class="btn" id="next">Next</button></div>
+        </div>
+
+        <div id="quiz" class="card hidden">
+          <h3 id="quiz-title">Quiz</h3>
+          <div id="quiz-q" class="muted">Soal akan muncul di sini.</div>
+          <div id="choices" class="quiz-choices"></div>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="btn" id="submit-ans">Submit</button><div class="muted small">Skor: <span id="score">0</span>/<span id="qnum">0</span></div></div>
+        </div>
+
+        <footer>
+          <div class="muted small">Dibuat otomatis — Anda bisa menyimpan file ini dan membukanya di peramban.</div>
+          <div><button class="btn" id="start-quiz">Mulai Quiz</button></div>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Data untuk keempat bahasa
+    const DATA = {
+      en: {
+        title: 'English',
+        level: 'Beginner',
+        lessonTitle: 'Greetings',
+        lessonText: 'Basic greetings, short phrases, and usage examples.',
+        vocab: [
+          ['hello', 'halo'], ['good morning', 'selamat pagi'], ['thank you', 'terima kasih'], ['please', 'tolong'], ['sorry', 'maaf']
+        ],
+        phrases: [
+          ['How are you?', 'Apa kabar?'], ['My name is...', 'Nama saya...']
+        ],
+        quiz: [
+          {q:'What is the English for "terima kasih"?', choices:['please','thank you','sorry','hello'], a:1},
+          {q:'Choose the greeting for morning.', choices:['good night','good morning','goodbye','see you'], a:1},
+          {q:'How do you say "Apa kabar?" in English?', choices:['How are you?','What is your name?','Where are you from?','Nice to meet you'], a:0},
+          {q:'Select the polite word to ask for something.', choices:['please','sorry','hello','thank you'], a:0},
+          {q:'Which word means apology?', choices:['sorry','please','thanks','bye'], a:0}
+        ]
+      },
+      ja: {
+        title: '日本語',
+        level: '初級 (Beginner)',
+        lessonTitle: 'あいさつ (Aisatsu)',
+        lessonText: '基本的な挨拶と短いフレーズ。',
+        vocab: [
+          ['こんにちは', 'konnichiwa — halo'], ['おはよう', 'ohayou — selamat pagi'], ['ありがとう', 'arigatou — terima kasih'], ['すみません', 'sumimasen — maaf/permisi']
+        ],
+        phrases: [
+          ['お元気ですか？', 'O-genki desu ka? — Apa kabar?'], ['私の名前は…', 'Watashi no namae wa... — Nama saya...']
+        ],
+        quiz: [
+          {q:'Apa arti "ありがとう"?', choices:['Permisi','Terima kasih','Maaf','Halo'], a:1},
+          {q:'Bagaimana mengatakan "Apa kabar?" dalam Jepang?', choices:['O-genki desu ka?','Watashi wa...','Arigatou','Konnichiwa'], a:0},
+          {q:'Frasa untuk selamat pagi?', choices:['Konnichiwa','Ohayou','Sayonara','Arigatou'], a:1},
+          {q:'Bagaimana bilang "Maaf" singkat?', choices:['Arigatou','Sumimasen','Ohayou','Hai'], a:1},
+          {q:'Terjemahkan: "Nama saya..."', choices:['Watashi no namae wa...','O-genki desu ka?','Sayounara','Kudasai'], a:0}
+        ]
+      },
+      zh: {
+        title: '中文',
+        level: '初级 (Beginner)',
+        lessonTitle: '问候 (Wènhòu)',
+        lessonText: '常用问候和简单短语。',
+        vocab: [
+          ['你好', 'nǐ hǎo — halo'], ['早上好', 'zǎoshang hǎo — selamat pagi'], ['谢谢', 'xièxie — terima kasih'], ['对不起', 'duìbuqǐ — maaf']
+        ],
+        phrases: [
+          ['你好吗？', 'Nǐ hǎo ma? — Apa kabar?'], ['我叫...', 'Wǒ jiào... — Nama saya...']
+        ],
+        quiz: [
+          {q:'Apa arti "谢谢"?', choices:['Tolong','Terima kasih','Maaf','Halo'], a:1},
+          {q:'Bagaimana bilang "Apa kabar?" dalam Mandarin?', choices:['Wǒ jiào...','Nǐ hǎo ma?','Zǎoshang hǎo','Xièxie'], a:1},
+          {q:'Frasa selamat pagi?', choices:['Nǐ hǎo','Zǎoshang hǎo','Duìbuqǐ','Xièxie'], a:1},
+          {q:'Terjemahkan "Maaf"', choices:['Duìbuqǐ','Xièxie','Qǐng','Zàijiàn'], a:0},
+          {q:'"Nama saya" dalam Mandarin?', choices:['Wǒ jiào...','Nǐ hǎo...','Xièxie...','Qǐng...'], a:0}
+        ]
+      },
+      ko: {
+        title: '한국어',
+        level: '초급 (Beginner)',
+        lessonTitle: '인사 (Insa)',
+        lessonText: '기본 인사말과 간단한 표현입니다.',
+        vocab: [
+          ['안녕하세요', 'annyeonghaseyo — halo'], ['좋은 아침', 'joeun achim — selamat pagi'], ['감사합니다', 'gamsahamnida — terima kasih'], ['죄송합니다', 'joesonghamnida — maaf']
+        ],
+        phrases: [
+          ['잘 지내세요?', 'jal jinaeseyo? — Apa kabar?'], ['제 이름은...', 'je ireumeun... — Nama saya...']
+        ],
+        quiz: [
+          {q:'Apa arti "감사합니다"?', choices:['Permisi','Terima kasih','Maaf','Halo'], a:1},
+          {q:'Bagaimana bilang "Apa kabar?" dalam Korea?', choices:['Je ireumeun...','Jal jinaeseyo?','Annyeonghaseyo','Gamsahamnida'], a:1},
+          {q:'Frasa untuk selamat pagi?', choices:['Annyeong','Joeun achim','Gamsahamnida','Joesonghamnida'], a:1},
+          {q:'Terjemahkan "Maaf" formal', choices:['Gamsahamnida','Joesonghamnida','Annyeonghaseyo','Jal jinaeseyo'], a:1},
+          {q:'"Nama saya" dalam Korea?', choices:['Je ireumeun...','Annyeong...','Gamsahamnida...','Joesong...'], a:0}
+        ]
+      }
+    };
+
+    // State
+    let state = {lang:'en', mode:'lesson', flashIndex:0, flashSide:'front', quizIndex:0, score:0};
+    const els = {
+      langBtns: document.querySelectorAll('.lang-btn'),
+      vocab: document.getElementById('vocab'),
+      phrases: document.getElementById('phrases'),
+      langTitle: document.getElementById('lang-title'),
+      level: document.getElementById('level'),
+      lessonTitle: document.getElementById('lesson-title'),
+      lessonText: document.getElementById('lesson-text'),
+      lessonContent: document.getElementById('lesson-content'),
+      flashcards: document.getElementById('flashcards'),
+      lesson: document.getElementById('lesson'),
+      quiz: document.getElementById('quiz'),
+      flashArea: document.getElementById('flash-area'),
+      quizQ: document.getElementById('quiz-q'),
+      choices: document.getElementById('choices'),
+      score: document.getElementById('score'),
+      qnum: document.getElementById('qnum'),
+      lastScore: document.getElementById('last-score')
+    };
+
+    // Initialize
+    function init(){
+      const saved = JSON.parse(localStorage.getItem('app4langs')||'{}');
+      if(saved.lang) state.lang = saved.lang;
+      if(saved.lastScore) els.lastScore.textContent = saved.lastScore;
+      bindButtons();
+      render();
+    }
+
+    function bindButtons(){
+      els.langBtns.forEach(b=>b.addEventListener('click',()=>{setLang(b.dataset.lang);}));
+      document.getElementById('mode-lesson').addEventListener('click',()=>setMode('lesson'));
+      document.getElementById('mode-quiz').addEventListener('click',()=>setMode('quiz'));
+      document.getElementById('mode-flash').addEventListener('click',()=>setMode('flash'));
+      document.getElementById('start-quiz').addEventListener('click',startQuiz);
+      document.getElementById('reset').addEventListener('click',resetProgress);
+      document.getElementById('flip').addEventListener('click',flipCard);
+      document.getElementById('prev').addEventListener('click',prevCard);
+      document.getElementById('next').addEventListener('click',nextCard);
+      document.getElementById('submit-ans').addEventListener('click',submitAnswer);
+    }
+
+    function setLang(l){
+      state.lang = l;
+      document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active', b.dataset.lang===l));
+      localStorage.setItem('app4langs', JSON.stringify({lang:state.lang, lastScore: localStorage.getItem('lastScore')||null}));
+      setMode('lesson');
+      render();
+    }
+
+    function setMode(m){
+      state.mode = m;
+      els.lesson.classList.toggle('hidden', m!=='lesson');
+      els.flashcards.classList.toggle('hidden', m!=='flash');
+      els.quiz.classList.toggle('hidden', m!=='quiz');
+      render();
+    }
+
+    function render(){
+      const D = DATA[state.lang];
+      els.langTitle.textContent = D.title + ' — Pelajaran';
+      els.level.textContent = D.level;
+      els.lessonTitle.textContent = D.lessonTitle;
+      els.lessonText.textContent = D.lessonText;
+
+      // vocab & phrases
+      els.vocab.innerHTML = '';
+      D.vocab.forEach(v=>{const el = document.createElement('div'); el.className='vocab'; el.innerHTML = `<div>${v[0]}</div><div class="muted">${v[1]}</div>`; els.vocab.appendChild(el);});
+      els.phrases.innerHTML = '';
+      D.phrases.forEach(p=>{const el = document.createElement('div'); el.className='vocab'; el.innerHTML = `<div>${p[0]}</div><div class="muted">${p[1]}</div>`; els.phrases.appendChild(el);});
+
+      // lesson content (simple examples)
+      els.lessonContent.innerHTML = '';
+      const list = document.createElement('div'); list.className='small';
+      list.innerHTML = '<strong>Contoh pemakaian:</strong><ul>' + D.vocab.slice(0,4).map(v=>`<li>${v[0]} — ${v[1]}</li>`).join('') + '</ul>';
+      els.lessonContent.appendChild(list);
+
+      // flashcards
+      state.flashIndex = Math.min(state.flashIndex, D.vocab.length-1);
+      updateFlash();
+
+      // quiz
+      els.qnum.textContent = D.quiz.length;
+      state.quizIndex = Math.min(state.quizIndex, D.quiz.length-1);
+      els.score.textContent = state.score;
+      renderQuizQuestion();
+    }
+
+    // Flashcards
+    function updateFlash(){
+      const D = DATA[state.lang];
+      const item = D.vocab[state.flashIndex];
+      els.flashArea.innerHTML = `<div style="text-align:center"><div style='font-size:22px'>${state.flashSide==='front'?item[0]:item[1]}</div><div class='muted small' style='margin-top:8px'>${state.flashSide==='front'?'Tampilkan arti':'Tampilkan kata'}</div></div>`;
+    }
+    function flipCard(){ state.flashSide = state.flashSide==='front'?'back':'front'; updateFlash(); }
+    function prevCard(){ const D=DATA[state.lang]; state.flashIndex = (state.flashIndex-1 + D.vocab.length)%D.vocab.length; state.flashSide='front'; updateFlash(); }
+    function nextCard(){ const D=DATA[state.lang]; state.flashIndex = (state.flashIndex+1)%D.vocab.length; state.flashSide='front'; updateFlash(); }
+
+    // Quiz
+    function startQuiz(){ state.score=0; state.quizIndex=0; setMode('quiz'); renderQuizQuestion(); }
+    function renderQuizQuestion(){
+      const D = DATA[state.lang];
+      const q = D.quiz[state.quizIndex];
+      if(!q){ els.quizQ.textContent='Selesai!'; els.choices.innerHTML=''; saveScore(); return; }
+      els.quizQ.textContent = (state.quizIndex+1) + '. ' + q.q;
+      els.choices.innerHTML = '';
+      q.choices.forEach((c,i)=>{
+        const el = document.createElement('div'); el.className='choice'; el.tabIndex=0; el.textContent = c; el.dataset.idx=i; el.addEventListener('click', ()=>{ document.querySelectorAll('.choice').forEach(x=>x.classList.remove('selected')); el.classList.add('selected'); }); els.choices.appendChild(el);
+      });
+      els.score.textContent = state.score;
+    }
+    function submitAnswer(){
+      const D = DATA[state.lang];
+      const q = D.quiz[state.quizIndex];
+      const selected = document.querySelector('.choice.selected');
+      if(!q) return;
+      if(!selected){ alert('Pilih jawaban dulu.'); return; }
+      const idx = Number(selected.dataset.idx);
+      const children = document.querySelectorAll('.choice');
+      children.forEach((c,i)=>{ c.classList.remove('correct','wrong'); if(i===q.a) c.classList.add('correct'); if(i===idx && i!==q.a) c.classList.add('wrong'); });
+      if(idx===q.a) state.score++;
+      els.score.textContent = state.score;
+      // next question after short delay
+      setTimeout(()=>{ state.quizIndex++; if(state.quizIndex >= D.quiz.length){ els.quizQ.textContent='Quiz selesai — Skor akhir: ' + state.score + '/' + D.quiz.length; saveScore(); } else renderQuizQuestion(); }, 700);
+    }
+
+    function saveScore(){ localStorage.setItem('lastScore', state.score); localStorage.setItem('app4langs', JSON.stringify({lang:state.lang, lastScore: state.score})); els.lastScore.textContent = state.score; }
+    function resetProgress(){ if(confirm('Reset progress dan skor terakhir?')){ localStorage.removeItem('app4langs'); localStorage.removeItem('lastScore'); els.lastScore.textContent='-'; state.score=0; state.quizIndex=0; render(); }}
+
+    // small helpers
+    init();
+  // FIX: enable pointer events on quiz options
+const options = document.querySelectorAll('.quiz-option');
+options.forEach(o=>{ o.style.pointerEvents = 'auto'; });
+</script>
+</body>
+</html>
